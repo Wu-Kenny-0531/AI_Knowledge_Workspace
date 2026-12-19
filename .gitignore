@@ -1,0 +1,25 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/.oxlint-cache
+
+# Database & Local Uploads
+backend/storage/*.db
+backend/storage/*.db-journal
+backend/storage/uploads/*
+!backend/storage/uploads/.gitkeep
+backend/backend/
+
+# Environment
+.env
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
