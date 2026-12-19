@@ -36,6 +36,10 @@ class Settings(BaseSettings):
 
 settings = Settings()
 
+render_url = os.getenv("RENDER_EXTERNAL_URL", "").strip()
+if render_url and render_url not in settings.CORS_ORIGINS:
+    settings.CORS_ORIGINS.append(render_url)
+
 # Sync loaded settings to os.environ so all libraries and sub-modules see them
 if settings.GEMINI_API_KEY and not os.getenv("GEMINI_API_KEY"):
     os.environ["GEMINI_API_KEY"] = settings.GEMINI_API_KEY

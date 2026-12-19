@@ -162,6 +162,15 @@ npm run dev
 ```
 - 瀏覽器開啟：`http://localhost:5173`
 
+### ☁️ 雲端一鍵部署（Render Web Service）
+專案已內建 [`render.yaml`](render.yaml) 與首次啟動自動載入範例知識庫機制（[`backend/sample_docs/`](backend/sample_docs/) 內含 3 份輕量示範論文與預設示範報告）：
+1. 在 [Render](https://render.com) 建立 **New → Blueprint**（或 **Web Service**），連結本 GitHub Repo。
+2. 若手動建立 Web Service，填入以下設定：
+   - **Build Command**: `pip install -r backend/requirements.txt && cd frontend && npm install --include=dev && npm run build`
+   - **Start Command**: `PYTHONPATH=backend uvicorn main:app --app-dir backend --host 0.0.0.0 --port $PORT`
+   - **Environment Variables**: 設定 `LLM_PROVIDER=gemini`、`GEMINI_MODEL=gemini-3.5-flash-lite`、`GEMINI_API_KEY=<你的金鑰>`
+3. 部署完成後，FastAPI 會自動掛載 `frontend/dist` 靜態頁面並提供完整 `/api` 服務。*(註：Render 免費版閒置 15 分鐘會休眠，首次打開約需等待 30～50 秒喚醒。)*
+
 ---
 
 ## 測試與驗證

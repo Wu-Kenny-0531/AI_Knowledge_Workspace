@@ -102,11 +102,7 @@ async def sync_storage_folder() -> Dict[str, Any]:
                 doc.parse_status = "COMPLETED"
                 doc.error_message = None
                 await session.commit()
-                try:
-                    from app.llm.embeddings import GeminiEmbeddingService
-                    await GeminiEmbeddingService().ensure_chunks_embedded(session, [doc.id])
-                except Exception as emb_err:
-                    print(f"[Storage Sync] Deferred embedding for {display_name}: {emb_err}")
+                # Embeddings are computed lazily on first retrieval to keep startup instant
                 synced_count += 1
                 db_by_hash[file_hash] = doc
                 print(f"[Storage Sync] Indexed {display_name} -> {len(chunks_data)} chunks created.")

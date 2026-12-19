@@ -21,6 +21,9 @@ async def lifespan(app: FastAPI):
     from app.db.sync import sync_storage_folder
     sync_result = await sync_storage_folder()
     print(f"[Lifespan Startup] Storage sync complete: {sync_result}")
+    # Populate bundled sample docs & demo result if starting on a fresh cloud/empty DB
+    from app.db.seed_demo import seed_demo_if_empty
+    await seed_demo_if_empty()
     yield
 
 app = FastAPI(

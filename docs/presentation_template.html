@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Knowledge Workspace — 期末專案簡報</title>
+  <style>
+    :root {
+      --bg-canvas: #0f172a;
+      --slide-bg: #ffffff;
+      --ink-900: #0f172a;
+      --ink-700: #334155;
+      --ink-500: #64748b;
+      --ink-400: #94a3b8;
+      --indigo-700: #4338ca;
+      --indigo-600: #4f46e5;
+      --indigo-100: #e0e7ff;
+      --indigo-50: #eef2ff;
+      --emerald-700: #047857;
+      --emerald-50: #ecfdf5;
+      --rose-700: #be123c;
+      --rose-50: #fff1f2;
+      --amber-700: #b45309;
+      --amber-50: #fffbeb;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    body {
+      margin: 0;
+      padding: 76px 24px 48px;
+      background: var(--bg-canvas);
+      color: var(--ink-900);
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+    }
+
+    /* ── Screen-only Toolbar ─────────────────────────────────── */
+    .toolbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 999;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      color: #f8fafc;
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 13px;
+    }
+
+    .toolbar-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #cbd5e1;
+    }
+
+    .toolbar-badge {
+      background: var(--indigo-600);
+      color: #fff;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-print {
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+    }
+
+    .btn-print:hover {
+      background: linear-gradient(135deg, #4338ca, #4f46e5);
+    }
+
+    /* ── Slide Canvas (Exact 16:9 1280x720) ──────────────────── */
+    .slide {
+      width: 1280px;
+      height: 720px;
+      background: var(--slide-bg);
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      padding: 40px 48px 36px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    /* Editable highlight on hover (screen only) */
+    [contenteditable="true"]:hover {
+      outline: 1px dashed rgba(79, 70, 229, 0.4);
+      border-radius: 4px;
+    }
+    [contenteditable="true"]:focus {
+      outline: 2px solid var(--indigo-600);
+      background: rgba(238, 242, 255, 0.35);
+      border-radius: 4px;
+    }
+
+    /* ── Slide Header & Footer ───────────────────────────────── */
+    .slide-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--indigo-100);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--indigo-700);
+      background: var(--indigo-50);
+      border: 1px solid var(--indigo-100);
+      padding: 3px 10px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+
+    .slide-title {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--ink-900);
+      line-height: 1.25;
+    }
+
+    .slide-subtitle {
+      font-size: 14px;
+      color: var(--ink-500);
+      font-weight: 500;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--ink-400);
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 14px;
+    }
+
+    /* ── Cover Slide (Slide 1) ───────────────────────────────── */
+    .slide-cover {
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 48%, #0f172a 100%);
+      color: #ffffff;
+      padding: 56px 64px;
+    }
+
+    .cover-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #e0e7ff;
+      width: fit-content;
+    }
+
+    .cover-title {
+      font-size: 46px;
+      font-weight: 900;
+      line-height: 1.2;
+      margin: 18px 0 12px;
+      letter-spacing: -0.01em;
+    }
+
+    .cover-desc {
+      font-size: 19px;
+      color: #cbd5e1;
+      line-height: 1.55;
+      max-width: 920px;
+      margin: 0 0 28px;
+    }
+
+    .cover-links-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: auto;
+    }
+
+    .cover-link-card {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 14px;
+      padding: 18px 22px;
+    }
+
+    .cover-link-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #a5b4fc;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .cover-link-url {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      word-break: break-all;
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    .cover-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 26px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 14px;
+      color: #cbd5e1;
+    }
+
+    /* ── Grid & Card Utilities ───────────────────────────────── */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .grid-12-8 {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 24px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .grid-8-12 {
+      display: grid;
+      grid-template-columns: 0.88fr 1.12fr;
+      gap: 24px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-white {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+    }
+
+    .card-indigo {
+      background: var(--indigo-50);
+      border: 1px solid var(--indigo-100);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .card-emerald {
+      background: var(--emerald-50);
+      border: 1px solid #a7f3d0;
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .card-rose {
+      background: var(--rose-50);
+      border: 1px solid #fecdd3;
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .card-amber {
+      background: var(--amber-50);
+      border: 1px solid #fde68a;
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink-900);
+      margin: 0 0 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bullet-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink-700);
+    }
+
+    .bullet-list strong {
+      color: var(--ink-900);
+    }
+
+    code {
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.9em;
+    }
+
+    /* ── Pipeline Steps Strip ────────────────────────────────── */
+    .pipeline-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+    }
+
+    .step-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--indigo-600);
+      border-radius: 10px;
+      padding: 12px;
+      position: relative;
+    }
+
+    .step-box.verify {
+      border-top-color: var(--emerald-700);
+      background: var(--emerald-50);
+    }
+
+    .step-num {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--indigo-600);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .step-box.verify .step-num {
+      color: var(--emerald-700);
+    }
+
+    .step-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink-900);
+      margin-bottom: 4px;
+    }
+
+    .step-desc {
+      font-size: 12px;
+      color: var(--ink-700);
+      line-height: 1.4;
+    }
+
+    /* ── Comparison Metrics Table ────────────────────────────── */
+    table.compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    table.compare-table th {
+      background: #f1f5f9;
+      color: var(--ink-900);
+      font-weight: 800;
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    table.compare-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      color: var(--ink-700);
+    }
+
+    .metric-bad {
+      color: var(--rose-700);
+      font-weight: 700;
+    }
+
+    .metric-good {
+      color: var(--emerald-700);
+      font-weight: 800;
+    }
+
+    /* ── Interactive Screenshot Dropzone ─────────────────────── */
+    .shot-slot {
+      flex: 1;
+      min-height: 180px;
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 14px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .shot-slot:hover {
+      border-color: var(--indigo-600);
+      background: #eef2ff;
+    }
+
+    .shot-slot.has-image {
+      border-style: solid;
+      border-color: var(--border);
+      background: #ffffff;
+      padding: 6px;
+    }
+
+    .shot-slot img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+      display: block;
+    }
+
+    .shot-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: var(--ink-500);
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    .shot-placeholder .shot-icon {
+      font-size: 26px;
+    }
+
+    .shot-placeholder .shot-title {
+      font-weight: 700;
+      color: var(--ink-700);
+    }
+
+    .shot-placeholder .shot-hint {
+      font-size: 11.5px;
+      color: var(--ink-400);
+    }
+
+    .shot-caption {
+      font-size: 12px;
+      color: var(--ink-500);
+      text-align: center;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    .shot-clear-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      display: none;
+    }
+
+    .shot-slot.has-image:hover .shot-clear-btn {
+      display: block;
+    }
+
+    .shot-col {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    /* ── Print / Export to PDF ───────────────────────────────── */
+    @page {
+      size: 13.333in 7.5in;
+      margin: 0;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+        gap: 0;
+      }
+
+      .toolbar,
+      .shot-clear-btn {
+        display: none !important;
+      }
+
+      .slide {
+        width: 13.333in;
+        height: 7.5in;
+        border-radius: 0;
+        box-shadow: none;
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .slide:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      [contenteditable="true"]:hover,
+      [contenteditable="true"]:focus {
+        outline: none;
+        background: transparent;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Screen-only helper toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-info">
+      <span class="toolbar-badge">簡報範本</span>
+      <span>💡 點擊任何文字即可直接修改；點擊或拖曳圖片到虛線框即可插入截圖；完成後按右側「匯出 PDF」（列印設定請勾選「背景圖形」、邊界選「無」）。</span>
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn-print" onclick="window.print()">🖨️ 匯出簡報 PDF</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 1: 封面頁 (含 YouTube 3分鐘內 Demo 連結 & GitHub 連結)
+  ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide slide-cover">
+    <div>
+      <div class="cover-badge">🤖 期末專題成果簡報 · AI Knowledge Workspace</div>
+      <h1 class="cover-title" contenteditable="true">
+        AI 個人知識工作站<br />
+        <span style="font-size: 30px; font-weight: 600; color: #a5b4fc;">具跨語言檢索、嚴格來源查證與自主規劃能力之研究分析平台</span>
+      </h1>
+      <p class="cover-desc" contenteditable="true">
+        以 LangGraph 單一自主 Agent 為核心，整合多格式文獻解析、Gemini 語意向量與論文骨架掃描、程式碼級引文核實（CitationChecker）、React Flow 知識圖譜與深度追問對話，解決長篇論文閱讀與 AI 幻覺痛點。
+      </p>
+    </div>
+
+    <div>
+      <div class="cover-links-grid">
+        <div class="cover-link-card">
+          <div class="cover-link-label">🎬 YouTube 專案介紹 Demo 影片（3 分鐘內 · 必附）</div>
+          <a class="cover-link-url editable-link" href="https://youtu.be/" target="_blank" contenteditable="true" style="text-decoration:none; display:block;">https://youtu.be/請替換為你的三分鐘內Demo影片連結</a>
+        </div>
+        <div class="cover-link-card">
+          <div class="cover-link-label">💻 GitHub 專案原始碼連結（非 Colab 實作成果展示）</div>
+          <a class="cover-link-url editable-link" href="https://github.com/wu-kenny-0531/AI_Knowledge_Workspace" target="_blank" contenteditable="true" style="text-decoration:none; display:block;">https://github.com/wu-kenny-0531/AI_Knowledge_Workspace</a>
+        </div>
+      </div>
+
+      <div class="cover-meta">
+        <span contenteditable="true">報告人：請填入姓名 / 學號</span>
+        <span contenteditable="true">技術棧：FastAPI · LangGraph · Gemini API · React 19 · React Flow · SQLite</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 2: 一、使用的模型與系統架構
+  ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="section-tag">一、使用之模型與技術架構</span>
+        <h2 class="slide-title">多模型抽象設計：Gemini 雲端主力 ＋ 備援容錯與本地引擎</h2>
+      </div>
+      <span class="slide-subtitle">02 / 11</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-12-8">
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="card-indigo">
+            <h3 class="card-title">🧠 生成與推論模型（LLM Abstraction）</h3>
+            <ul class="bullet-list">
+              <li><strong>主力模型：Google <code>gemini-3.5-flash-lite</code></strong>（高配額、快速結構化 JSON 輸出與長文報告生成）。</li>
+              <li><strong>自動備援容錯鏈：</strong><code>gemini-3.5-flash-lite</code> → <code>gemini-3.1-flash-lite</code> → <code>gemini-3-flash-preview</code>，遇到 HTTP 503／429 自動重試並無縫切換。</li>
+              <li><strong>多引擎支援：</strong>抽象化適配層同時支援 <strong>OpenAI 相容端點</strong>、<strong>本機 Ollama</strong>（100% 離線）與 <strong>Mock 測試模式</strong>（無金鑰即可驗收全流程）。</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">📐 語意向量與編排框架</h3>
+            <ul class="bullet-list">
+              <li><strong>Embedding 模型：</strong><code>gemini-embedding-001</code>（輸出 768 維 L2 正規化向量，跨語言中文問英文論文實測餘弦相似度達 0.75+）。</li>
+              <li><strong>Agent 框架：</strong><strong>LangGraph <code>StateGraph</code></strong> 五階段自主研究節點。</li>
+              <li><strong>前後端與儲存：</strong>FastAPI + SQLite + PyMuPDF + React 19 + <code>@xyflow/react</code>。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="shot-col">
+          <div class="shot-slot" data-slot="slide2">
+            <input type="file" accept="image/*" hidden />
+            <div class="shot-placeholder">
+              <span class="shot-icon">🖼️</span>
+              <span class="shot-title">請放截圖：模型引擎設定（LLM Settings）</span>
+              <span class="shot-hint">點擊或拖曳截圖至此（展示 Gemini 模型選擇與「連線測試成功」畫面）</span>
+            </div>
+            <button class="shot-clear-btn" type="button">移除圖片</button>
+          </div>
+          <div class="shot-caption">▲ 圖：系統內建模型引擎設定介面與即時連線測試佐證</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>AI Knowledge Workspace — 期末專案簡報</span>
+      <span>模型與架構設計</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 3: 二、專案想達成的目的（目標使用者、痛點與創新點）
+  ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="section-tag">二、專案目的與實用價值</span>
+        <h2 class="slide-title">為研究人員打造「絕不捏造來源」的個人知識分析工作站</h2>
+      </div>
+      <span class="slide-subtitle">03 / 11</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="card-indigo">
+        <h3 class="card-title">🎯 目標使用者與核心痛點</h3>
+        <p style="margin:0; font-size:14.5px; color:#334155; line-height:1.6;">
+          鎖定需要同時消化多篇<strong>中英文學術論文、技術規格書或產業報告</strong>的研究生與工程師。一般通用 AI 聊天機器人在處理多篇 30～50 頁長文時，常出現下列痛點：
+        </p>
+      </div>
+
+      <div class="grid-3" style="flex:1;">
+        <div class="card-rose">
+          <h3 class="card-title">❌ 痛點 1：AI 幻覺與無從查證</h3>
+          <ul class="bullet-list">
+            <li>傳統對話工具常自行腦補數據、張冠李戴，或給出籠統摘要，使用者無法確認某句話究竟出自哪份 PDF 的第幾頁。</li>
+            <li><strong>本系統解法：</strong>每筆結論強制綁定 <code>chunk_id</code> 與頁碼，經 <code>CitationChecker</code> 程式碼級比對核實。</li>
+          </ul>
+        </div>
+
+        <div class="card-amber">
+          <h3 class="card-title">❌ 痛點 2：缺乏跨文獻比較視野</h3>
+          <ul class="bullet-list">
+            <li>單靠問答很難一次盤點 5～8 篇文獻之間的共識、方法差異、觀點矛盾與尚未解決的研究缺口。</li>
+            <li><strong>本系統解法：</strong>LangGraph 獨立節點執行跨文獻矩陣比較、矛盾分析與資訊缺口整理，並繪製互動圖譜。</li>
+          </ul>
+        </div>
+
+        <div class="card-emerald">
+          <h3 class="card-title">❌ 痛點 3：長文與跨語言失準</h3>
+          <ul class="bullet-list">
+            <li>中文提問英文論文時，純關鍵字檢索容易抓不到核心段落，且只看少數片段會漏掉論文摘要與結論。</li>
+            <li><strong>本系統解法：</strong>雙語查詢擴展 ＋ 768 維語意向量混合檢索 ＋ 自動掃描每篇論文首尾骨架（Abstract/Conclusion）。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>AI Knowledge Workspace — 期末專案簡報</span>
+      <span>目標使用者與解決方案</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 4: 三、系統運作流程與即時執行機制
+  ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="section-tag">三、系統設計與運作流程</span>
+        <h2 class="slide-title">LangGraph 五階段自主工作流 ＋ SSE 即時思維串流</h2>
+      </div>
+      <span class="slide-subtitle">04 / 11</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="pipeline-row">
+        <div class="step-box">
+          <div class="step-num">Step 1</div>
+          <div class="step-name">PlanNode</div>
+          <div class="step-desc">讀取勾選檔名，拆解子問題並生成中英雙語檢索關鍵詞。</div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">Step 2</div>
+          <div class="step-name">RetrieveNode</div>
+          <div class="step-desc">混合語意檢索（保底配額）＋ 論文頭尾骨架掃描。</div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">Step 3</div>
+          <div class="step-name">ExtractNode</div>
+          <div class="step-desc">分批精讀切塊，萃取中文論點與逐字連續原文引文。</div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">Step 4</div>
+          <div class="step-name">AnalyzeNode</div>
+          <div class="step-desc">跨文獻觀點比對、技術權衡、矛盾與缺口分析。</div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">Step 5</div>
+          <div class="step-name">SynthesizeNode</div>
+          <div class="step-desc">依研究深度編織長篇報告與 <code>[1]..[N]</code> 引用標號。</div>
+        </div>
+        <div class="step-box verify">
+          <div class="step-num">Verify &amp; UI</div>
+          <div class="step-name">CitationChecker</div>
+          <div class="step-desc">程式核實引文吻合度，輸出報告、圖譜與 Copilot。</div>
+        </div>
+      </div>
+
+      <div class="grid-8-12">
+        <div class="card">
+          <h3 class="card-title">⚙️ 引導與安全設計關鍵</h3>
+          <ul class="bullet-list">
+            <li><strong>防禦 Prompt Injection：</strong>所有文件內容皆包裹在 <code>&lt;untrusted_document_content&gt;</code> 標籤中，System Prompt 嚴格禁止將文獻文字當成執行指令。</li>
+            <li><strong>三種預期產出深度：</strong>支援 <code>quick</code>（快速重點）、<code>comparative</code>（觀點比較矩陣）與 <code>comprehensive</code>（深度長篇報告）。</li>
+            <li><strong>即時透明回饋：</strong>透過 FastAPI SSE 串流即時推播每一步驟進度、檢索命中檔案與切塊數。</li>
+          </ul>
+        </div>
+
+        <div class="shot-col">
+          <div class="shot-slot" data-slot="slide4">
+            <input type="file" accept="image/*" hidden />
+            <div class="shot-placeholder">
+              <span class="shot-icon">🖼️</span>
+              <span class="shot-title">請放截圖：AI 研究工作區與即時思維日誌（SSE）</span>
+              <span class="shot-hint">點擊或拖曳截圖至此（可放研究設定畫面或 5 階段執行日誌）</span>
+            </div>
+            <button class="shot-clear-btn" type="button">移除圖片</button>
+          </div>
+          <div class="shot-caption">▲ 圖：LangGraph 五階段即時串流進度與執行軌跡畫面</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>AI Knowledge Workspace — 期末專案簡報</span>
+      <span>LangGraph 自主流程與安全設計</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 5: 開發與調整過程 (1) — 解決 404/503 與 Embedding 限流問題
+  ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="section-tag">三、專案重點與開發調整過程（1/2）</span>
+        <h2 class="slide-title">實戰除錯：克服 Gemini 模型 404、尖峰 503 中斷與 429 限流</h2>
+      </div>
+      <span class="slide-subtitle">05 / 11</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-12-8">
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="card-rose">
+            <h3 class="card-title">🚧 開發過程中遇到的實際故障</h3>
+            <ul class="bullet-list">
+              <li><strong>舊模型 404 &amp; SSE 雙重執行 Bug：</strong>早期預設 <code>gemini-1.5-flash</code> 回傳 404，且 <code>astream()</code> 後重複呼叫 <code>ainvoke()</code> 造成任務執行兩次與狀態卡死。</li>
+              <li><strong>雲端高負載 503 中斷：</strong>實測過程中 Gemini API 出現 <code>503 UNAVAILABLE</code> 尖峰過載，原本單一錯誤即導致整份研究任務失敗。</li>
+              <li><strong>免費額度 Embedding 429 限流：</strong>一次對千餘個切塊建立向量時會觸發免費方案每分鐘呼叫次數上限。</li>
+            </ul>
+          </div>
+
+          <div class="card-emerald">
+            <h3 class="card-title">🔧 設計調整與解決方案</h3>
+            <ul class="bullet-list">
+              <li><strong>單次串流累積狀態：</strong>改為在 <code>astream()</code> 中即時累積 <code>current_state</code>，徹底消除重複執行與 SSE 逾時問題。</li>
+              <li><strong>自動重試與跨模型備援鏈：</strong>於 <code>GeminiClient</code> 實作 503/429 重試與三層模型自動切換；實測在 <code>3.5-flash-lite</code> 回傳 503 時自動切換並成功產出報告。</li>
+              <li><strong>429 冷卻熔斷降級：</strong>向量化服務遇 429 時啟動 65 秒冷卻保護並立即降級回詞彙檢索，確保任務不卡死。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="shot-col">
+          <div class="shot-slot" data-slot="slide5">
+            <input type="file" accept="image/*" hidden />
+            <div class="shot-placeholder">
+              <span class="shot-icon">🖼️</span>
+              <span class="shot-title">請放截圖：調整過程紀錄或容錯測試驗證畫面</span>
+              <span class="shot-hint">點擊或拖曳截圖至此（可放早期 503 報錯截圖與修正後成功畫面對比）</span>
+            </div>
+            <button class="shot-clear-btn" type="button">移除圖片</button>
+          </div>
+          <div class="shot-caption">▲ 圖：系統異常排錯與容錯測試通過驗證</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>AI Knowledge Workspace — 期末專案簡報</span>
+      <span>API 穩定性與容錯機制調整</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 6: 開發與調整過程 (2) — 從 467字/0引用 到 2,584字/16引用
+  ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="section-tag">三、專案重點與開發調整過程（2/2）</span>
+        <h2 class="slide-title">關鍵突破：解決跨語言檢索失準與分析過短，引用從 0 躍升至 16 筆</h2>
+      </div>
+      <span class="slide-subtitle">06 / 11</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-12-8">
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>實測指標（主題：「另類資料」全選 8 份 PDF）</th>
+                <th>調整前</th>
+                <th>調整後</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>英文金融論文命中切塊數</strong></td>
+                <td class="metric-bad">0 塊（全被中文簡報搶走）</td>
+                <td class="metric-good">24 塊（精準命中 3 篇論文）</td>
+              </tr>
+              <tr>
+                <td><strong>萃取真實引文與引用數</strong></td>
+                <td class="metric-bad">0 項（淪為 AI 泛論）</td>
+                <td class="metric-good">16 項（13/16 核實通過）</td>
+              </tr>
+              <tr>
+                <td><strong>產出研究報告篇幅</strong></td>
+                <td class="metric-bad">467 字（空泛短摘要）</td>
+                <td class="metric-good">2,584 字（含比較矩陣表）</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="card">
+            <h3 class="card-title">🔍 根因診斷與 4 項關鍵引導升級</h3>
+            <ul class="bullet-list">
+              <li><strong>修掉中文單字拆字灌水：</strong>原本把「的、在、資、料」逐字計分導致中文簡報打敗英文論文；改採<strong>768 維語意向量 ＋ 中文 n-gram 停用詞過濾 ＋ 雙語查詢擴展</strong>。</li>
+              <li><strong>過濾目錄與文獻尾段雜訊：</strong>比照 RAG 實務經驗，自動降權目錄頁（<code>....</code>）與 References 列表。</li>
+              <li><strong>論文首尾骨架掃描：</strong>固定抓取每篇論文開頭（Abstract/Intro）與參考文獻前的討論／未來方向段。</li>
+              <li><strong>解除 JSON 篇幅壓縮：</strong>輸出上限升至 8192 tokens，深度模式觸發純 Markdown 擴寫。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="shot-col">
+          <div class="shot-slot" data-slot="slide6">
+            <input type="file" accept="image/*" hidden />
+            <div class="shot-placeholder">
+              <span class="shot-icon">🖼️</span>
+              <span class="shot-title">請放截圖：任務歷史或「另類資料」報告對比</span>
+              <span class="shot-hint">點擊或拖曳截圖至此（可放任務歷史軌跡顯示命中多篇英文論文之畫面）</span>
+            </div>
+            <button class="shot-clear-btn" type="button">移除圖片</button>
+          </div>
+          <div class="shot-caption">▲ 圖：升級後成功命中多篇英文學術論文並萃取出具體方法與比較矩陣</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>AI Knowledge Workspace — 期末專案簡報</span>
+      <span>檢索與深度分析優化成效</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 7: 四、專案最終成果 (1) — 知識庫管理與切塊預覽
+  ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="section-tag">四、專案最終成果（1/3）</span>
+        <h2 class="slide-title">個人知識庫管理：精準頁碼解析、切塊抽屜預覽與單檔摘要</h2>
+      </div>
+      <span class="slide-subtitle">07 / 11</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-8-12">
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card">
+            <h3 class="card-title">📚 多格式本地知識庫</h3>
+            <ul class="bullet-list">
+              <li>支援 <strong>PDF、DOCX、TXT / Markdown</strong> 拖曳上傳，並可自動同步本機硬碟目錄（<code>backend/storage/uploads/</code>）。</li>
+              <li>利用 <strong>PyMuPDF</strong> 精確保留原始頁碼，以滑動視窗切塊並快取 768 維語意向量至 SQLite。</li>
+              <li>實測已穩定管理 8 份中英文文獻、共 <strong>1,032 個切塊</strong>（包含 22 萬字以上英文綜述論文）。</li>
+            </ul>
+          </div>
+
+          <div class="card-indigo">
+            <h3 class="card-title">🔎 透明查核與單檔 AI 摘要</h3>
+            <ul class="bullet-list">
+              <li>點擊任一檔案即可滑出側邊預覽抽屜，逐頁檢視每個切塊的真實原文。</li>
+              <li>單檔「AI 摘要」同步採用「前 10 塊＋尾段 5 塊」採樣，迅速掌握長篇文獻的摘要與結論。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="shot-col">
+          <div class="shot-slot" data-slot="slide7">
+            <input type="file" accept="image/*" hidden />
+            <div class="shot-placeholder">
+              <span class="shot-icon">🖼️</span>
+              <span class="shot-title">請放截圖：個人知識庫管理 ＋ 切塊預覽抽屜</span>
+              <span class="shot-hint">點擊或拖曳截圖至此（展示已上傳文獻列表與右側滑出之切塊／頁碼預覽）</span>
+            </div>
+            <button class="shot-clear-btn" type="button">移除圖片</button>
+          </div>
+          <div class="shot-caption">▲ 圖：知識庫管理介面與保留精確頁碼之切塊預覽抽屜</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>AI Knowledge Workspace — 期末專案簡報</span>
+      <span>知識庫管理與切塊預覽</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 8: 四、專案最終成果 (2) — 深度報告與 Citation Inspector（介面同框）
+  ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="section-tag">四、專案最終成果（2/3）</span>
+        <h2 class="slide-title">結構化深度報告 ＋ 嚴格來源查證（文字生成與操作介面同框）</h2>
+      </div>
+      <span class="slide-subtitle">08 / 11</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-8-12">
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="card">
+            <h3 class="card-title">📝 生成報告與人機協作審查</h3>
+            <ul class="bullet-list">
+              <li>產出涵蓋：<strong>核心概述、跨文獻矛盾分析、資訊缺口、完整 Markdown 報告（含比較矩陣表）</strong>。</li>
+              <li>支援一鍵複製、匯出 <code>.md</code>、線上編輯修正，以及 <strong>Human-in-the-Loop</strong> 確認入庫。</li>
+            </ul>
+          </div>
+
+          <div class="card-emerald">
+            <h3 class="card-title">🛡️ 雙向 Citation Inspector</h3>
+            <ul class="bullet-list">
+              <li>點擊報告內的藍色標籤 <code>[1]</code>、<code>[3]</code>，右側即時切換顯示<strong>來源文獻名稱、真實頁碼、逐字原文片段（Verbatim Quote）</strong>。</li>
+              <li>顯示 <code>CitationChecker</code> 計算的<strong>字串精準匹配度（%）</strong>與驗證狀態，杜絕假引用。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="shot-col">
+          <div class="shot-slot" data-slot="slide8">
+            <input type="file" accept="image/*" hidden />
+            <div class="shot-placeholder">
+              <span class="shot-icon">🖼️</span>
+              <span class="shot-title">請放截圖：研究成果報告 ＋ 右側 Citation Inspector</span>
+              <span class="shot-hint">點擊或拖曳截圖至此（務必截取含操作介面、報告文字與右側引文查證之完整畫面）</span>
+            </div>
+            <button class="shot-clear-btn" type="button">移除圖片</button>
+          </div>
+          <div class="shot-caption">▲ 圖：操作介面內呈現完整生成報告文字、藍色引文標籤與右側原始頁碼查證</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>AI Knowledge Workspace — 期末專案簡報</span>
+      <span>研究成果與雙向引用查證</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 9: 四、專案最終成果 (3) — 互動知識圖譜 & Research Copilot
+  ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="section-tag">四、專案最終成果（3/3）</span>
+        <h2 class="slide-title">視覺化探索與互動延伸：React Flow 知識圖譜 ＋ 深度追問 Copilot</h2>
+      </div>
+      <span class="slide-subtitle">09 / 11</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-2">
+        <div class="shot-col" style="gap:10px;">
+          <div class="card" style="padding:12px 16px;">
+            <h3 class="card-title">🧠 互動式知識圖譜（React Flow）</h3>
+            <ul class="bullet-list" style="font-size:13px;">
+              <li>將報告拆解為 5 類色彩節點：🎯 研究主題、📄 引用依據 <code>[N]</code>、⚠️ 矛盾觀點、❓ 資訊缺口、💡 行動建議。</li>
+              <li>支援自由拖曳、縮放與 MiniMap 鳥瞰；<strong>點擊藍色引文節點直接跳轉查對原書段落</strong>。</li>
+            </ul>
+          </div>
+          <div class="shot-slot" data-slot="slide9a">
+            <input type="file" accept="image/*" hidden />
+            <div class="shot-placeholder">
+              <span class="shot-icon">🖼️</span>
+              <span class="shot-title">請放截圖：🧠 知識圖譜互動畫布</span>
+              <span class="shot-hint">點擊或拖曳截圖至此</span>
+            </div>
+            <button class="shot-clear-btn" type="button">移除圖片</button>
+          </div>
+        </div>
+
+        <div class="shot-col" style="gap:10px;">
+          <div class="card" style="padding:12px 16px;">
+            <h3 class="card-title">💬 深度追問對話（Research Copilot）</h3>
+            <ul class="bullet-list" style="font-size:13px;">
+              <li>鎖定該報告與知識庫進行多輪追問，並依矛盾與缺口<strong>動態推薦追問方向</strong>。</li>
+              <li>回答強制附帶可展開查對的<strong>真實文獻片段、書名與頁碼</strong>，文獻未載明則誠實告知。</li>
+            </ul>
+          </div>
+          <div class="shot-slot" data-slot="slide9b">
+            <input type="file" accept="image/*" hidden />
+            <div class="shot-placeholder">
+              <span class="shot-icon">🖼️</span>
+              <span class="shot-title">請放截圖：💬 深度追問對話與來源展開</span>
+              <span class="shot-hint">點擊或拖曳截圖至此</span>
+            </div>
+            <button class="shot-clear-btn" type="button">移除圖片</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>AI Knowledge Workspace — 期末專案簡報</span>
+      <span>知識圖譜與深度追問功能</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 10: 系統完整度與多情境測試驗證
+  ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="section-tag">五、穩定性與多情境測試驗證</span>
+        <h2 class="slide-title">涵蓋多語言文獻、三種深度模式與離線/雲端異常之完整驗證</h2>
+      </div>
+      <span class="slide-subtitle">10 / 11</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-12-8">
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="card">
+            <h3 class="card-title">🧪 多情境實測覆蓋</h3>
+            <ul class="bullet-list">
+              <li><strong>多語混合長文測試：</strong>同時勾選 3 篇大型英文論文（<code>Sun et al. 2024</code>、<code>Wu et al. 2025</code>、<code>Du et al. 2025</code>）與 5 份中文 PDF，以中文提問驗證跨語言檢索命中率。</li>
+              <li><strong>不同產出深度與無關查詢：</strong>驗證 <code>quick</code>／<code>comparative</code>／<code>comprehensive</code> 差異，並確保無依據時誠實拒答不編造。</li>
+              <li><strong>任務審計重播：</strong>於「任務歷史」頁面完整保存每次任務問題、步驟日誌與對應成果。</li>
+            </ul>
+          </div>
+
+          <div class="card-emerald">
+            <h3 class="card-title">✅ 自動化測試與建置結果</h3>
+            <ul class="bullet-list">
+              <li><code>test_hybrid_retrieval</code>：<strong>5/5 通過</strong>（跨語言檢索、目錄跳過、保底配額、引文校對）</li>
+              <li><code>test_gemini_retry</code>：<strong>7/7 通過</strong>（503 重試、備援切換、429 限流處理）</li>
+              <li><code>test_parsers</code> &amp; <code>test_tools</code>：<strong>全數通過</strong></li>
+              <li>前端 <code>tsc -b &amp;&amp; vite build</code>：<strong>0 TypeScript 錯誤</strong></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="shot-col">
+          <div class="shot-slot" data-slot="slide10">
+            <input type="file" accept="image/*" hidden />
+            <div class="shot-placeholder">
+              <span class="shot-icon">🖼️</span>
+              <span class="shot-title">請放截圖：任務歷史與 Agent 審計軌跡重播（或測試結果）</span>
+              <span class="shot-hint">點擊或拖曳截圖至此</span>
+            </div>
+            <button class="shot-clear-btn" type="button">移除圖片</button>
+          </div>
+          <div class="shot-caption">▲ 圖：歷史任務清單與 Agent 思考工具執行軌跡審計畫面</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>AI Knowledge Workspace — 期末專案簡報</span>
+      <span>穩定性驗證與測試</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 11: 專案反思 — 設計取捨、目前限制與未來改進
+  ═══════════════════════════════════════════════════════════════ -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="section-tag">六、專案反思與展望</span>
+        <h2 class="slide-title">設計取捨（Trade-offs）、系統限制與未來改進方向</h2>
+      </div>
+      <span class="slide-subtitle">11 / 11</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-3" style="flex:1;">
+        <div class="card-indigo">
+          <h3 class="card-title">⚖️ 設計上的取捨</h3>
+          <ul class="bullet-list">
+            <li><strong>單一 Agent ＋ 多工具 vs 多 Agent Swarm：</strong>選擇以 LangGraph 單一 Agent 編排工具，換取流程可控、低延遲與穩定的全域引用編號一致性。</li>
+            <li><strong>SQLite ＋ 768 維 JSON 向量 vs 獨立向量資料庫：</strong>優先考慮個人電腦零部署門檻與資料隱私，未來若文獻破萬篇可平滑遷移至 PostgreSQL + pgvector。</li>
+            <li><strong>寧缺勿濫的嚴格核實：</strong>強制要求原文逐字引文，寧可標註「資訊不足」也不讓 LLM 自由發揮。</li>
+          </ul>
+        </div>
+
+        <div class="card-amber">
+          <h3 class="card-title">⚠️ 目前系統限制</h3>
+          <ul class="bullet-list">
+            <li><strong>掃描型／圖片型 PDF：</strong>目前僅解析具文字層之 PDF（PyMuPDF），尚未整合 OCR 光學辨識引擎。</li>
+            <li><strong>免費雲端 Embedding 配額：</strong>使用免費 Gemini API 時每分鐘嵌入請求有上限，大量論文首次匯入需依賴分批快取與冷卻降級機制。</li>
+            <li><strong>報告匯出格式：</strong>目前僅支援 Markdown 複製與 <code>.md</code> 匯出，尚未內建直接一鍵排版 PDF / Word。</li>
+          </ul>
+        </div>
+
+        <div class="card-emerald">
+          <h3 class="card-title">🚀 未來改進方向</h3>
+          <ul class="bullet-list">
+            <li><strong>本機多語 Embedding 選配：</strong>整合輕量本機向量模型（如參考作業 7 使用之 <code>EmbeddingGemma 2</code> 或 FastEmbed + FAISS），徹底擺脫雲端 Embedding 限流。</li>
+            <li><strong>個人劃線與筆記融入研究：</strong>讓使用者在切塊抽屜劃線與加註心得，並允許勾選納入 Agent 分析依據。</li>
+            <li><strong>多格式專業匯出與 OCR：</strong>支援含目錄角標的 PDF / Word (<code>.docx</code>) 與簡報大綱匯出，並補齊掃描 PDF OCR。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card-white" style="display:flex; flex-direction:row; justify-content:space-between; align-items:center; padding:12px 20px;">
+        <div style="font-size:14px; font-weight:700; color:#1e293b;">
+          🙏 感謝評閱！歡迎透過首頁 YouTube Demo 影片與 GitHub Repository 檢閱完整實作成果。
+        </div>
+        <div style="font-size:13px; color:#4f46e5; font-weight:700;" contenteditable="true">
+          Q &amp; A
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>AI Knowledge Workspace — 期末專案簡報</span>
+      <span>專案反思與未來改進</span>
+    </div>
+  </section>
+
+  <!-- Interactive screenshot loader & link sync (only active on screen, hidden in PDF print) -->
+  <script>
+    document.querySelectorAll(".editable-link").forEach((link) => {
+      link.addEventListener("click", (e) => e.preventDefault());
+      link.addEventListener("input", () => {
+        const val = link.textContent.trim();
+        if (val.startsWith("http://") || val.startsWith("https://")) {
+          link.setAttribute("href", val);
+        }
+      });
+    });
+
+    document.querySelectorAll(".shot-slot").forEach((slot) => {
+      const fileInput = slot.querySelector('input[type="file"]');
+      const placeholder = slot.querySelector(".shot-placeholder");
+      const clearBtn = slot.querySelector(".shot-clear-btn");
+
+      const loadFile = (file) => {
+        if (!file || !file.type.startsWith("image/")) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          let img = slot.querySelector("img");
+          if (!img) {
+            img = document.createElement("img");
+            slot.insertBefore(img, clearBtn);
+          }
+          img.src = e.target.result;
+          placeholder.style.display = "none";
+          slot.classList.add("has-image");
+        };
+        reader.readAsDataURL(file);
+      };
+
+      slot.addEventListener("click", (e) => {
+        if (e.target === clearBtn) return;
+        fileInput.click();
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) {
+          loadFile(e.target.files[0]);
+        }
+      });
+
+      slot.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        slot.style.borderColor = "#4f46e5";
+        slot.style.background = "#eef2ff";
+      });
+
+      slot.addEventListener("dragleave", () => {
+        slot.style.borderColor = "";
+        slot.style.background = "";
+      });
+
+      slot.addEventListener("drop", (e) => {
+        e.preventDefault();
+        slot.style.borderColor = "";
+        slot.style.background = "";
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      clearBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const img = slot.querySelector("img");
+        if (img) img.remove();
+        placeholder.style.display = "flex";
+        slot.classList.remove("has-image");
+        fileInput.value = "";
+      });
+    });
+  </script>
+</body>
+</html>
