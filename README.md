@@ -163,7 +163,7 @@ npm run dev
 - 瀏覽器開啟：`http://localhost:5173`
 
 ### ☁️ 雲端一鍵部署（Render Web Service）
-專案已內建 [`render.yaml`](render.yaml) 與首次啟動自動載入範例知識庫機制（[`backend/sample_docs/`](backend/sample_docs/) 內含 3 份輕量示範論文與預設示範報告）：
+專案已內建 [`render.yaml`](render.yaml) 與首次啟動自動載入範例知識庫機制（[`backend/sample_docs/`](backend/sample_docs/) 內含 3 份中英文示範文獻與預設示範報告，其中 `Sun et al. (2024)` 係依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 開放授權引用）：
 1. 在 [Render](https://render.com) 建立 **New → Blueprint**（或 **Web Service**），連結本 GitHub Repo。
 2. 若手動建立 Web Service，填入以下設定：
    - **Build Command**: `pip install -r backend/requirements.txt && cd frontend && npm install --include=dev && npm run build`
