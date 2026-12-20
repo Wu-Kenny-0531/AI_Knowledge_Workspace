@@ -5,7 +5,7 @@ import type { TaskItem, TaskDetail } from '../api/client';
 import type { PageId } from '../components/layout/Navbar';
 
 interface TaskHistoryProps {
-  onNavigate?: (page: PageId) => void;
+  onNavigate?: (page: PageId, taskId?: string) => void;
 }
 
 export const TaskHistory: React.FC<TaskHistoryProps> = ({ onNavigate }) => {
@@ -201,7 +201,7 @@ export const TaskHistory: React.FC<TaskHistoryProps> = ({ onNavigate }) => {
                       {/* Action buttons */}
                       <div className="flex justify-end pt-1">
                         <button
-                          onClick={() => onNavigate && onNavigate('results')}
+                          onClick={() => onNavigate && onNavigate('results', task.id)}
                           className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800 cursor-pointer"
                         >
                           <FileText className="w-3.5 h-3.5" />

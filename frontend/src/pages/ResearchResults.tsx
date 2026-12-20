@@ -14,15 +14,25 @@ import {
   Download,
   Network,
   FileBarChart2,
-  MessageSquare
+  MessageSquare,
+  History
 } from 'lucide-react';
-import { getLatestResult, updateResult, confirmResult } from '../api/client';
-import type { ResultDetail, CitationDetail } from '../api/client';
+import { getLatestResult, getResultByTask, getTasks, updateResult, confirmResult } from '../api/client';
+import type { ResultDetail, CitationDetail, TaskItem } from '../api/client';
 import { KnowledgeGraphView } from '../components/KnowledgeGraphView';
 import { ResearchChatCopilot } from '../components/ResearchChatCopilot';
 
-export const ResearchResults: React.FC = () => {
+interface ResearchResultsProps {
+  selectedTaskId?: string | null;
+  onSelectTaskId?: (taskId: string | null) => void;
+}
+
+export const ResearchResults: React.FC<ResearchResultsProps> = ({
+  selectedTaskId = null,
+  onSelectTaskId,
+}) => {
   const [result, setResult] = useState<ResultDetail | null>(null);
+  const [availableTasks, setAvailableTasks] = useState<TaskItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedCitationIndex, setSelectedCitationIndex] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<'report' | 'graph' | 'chat'>('report');
@@ -63,23 +73,50 @@ export const ResearchResults: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
-  const loadLatest = () => {
+  const loadResult = (taskIdToLoad: string | null) => {
     setLoading(true);
-    getLatestResult()
+    setIsEditing(false);
+    const req = taskIdToLoad ? getResultByTask(taskIdToLoad) : getLatestResult();
+    req
       .then((data) => {
         setResult(data);
         setEditContent(data.full_markdown_report);
         if (data.citations && data.citations.length > 0) {
           setSelectedCitationIndex(data.citations[0].citation_index);
+        } else {
+          setSelectedCitationIndex(null);
         }
       })
-      .catch((err) => console.error('Failed to load result:', err))
+      .catch((err) => {
+        console.error('Failed to load result:', err);
+        if (taskIdToLoad) {
+          // Fallback to latest if requested task has no result yet
+          getLatestResult()
+            .then((data) => {
+              setResult(data);
+              setEditContent(data.full_markdown_report);
+              setSelectedCitationIndex(data.citations?.[0]?.citation_index ?? null);
+            })
+            .catch(() => {});
+        }
+      })
       .finally(() => setLoading(false));
   };
 
   useEffect(() => {
-    loadLatest();
+    getTasks()
+      .then((tasks) => {
+        const done = tasks.filter(
+          (t) => t.status === 'COMPLETED' || t.status === 'AWAITING_REVIEW'
+        );
+        setAvailableTasks(done);
+      })
+      .catch((err) => console.error('Failed to load tasks list:', err));
   }, []);
+
+  useEffect(() => {
+    loadResult(selectedTaskId);
+  }, [selectedTaskId]);
 
   const handleSaveEdit = async () => {
     if (!result) return;
@@ -226,41 +263,68 @@ export const ResearchResults: React.FC = () => {
         </div>
       ) : (
         <div className="space-y-5">
-          {/* ── Tab Switcher ─────────────────────────────────────────── */}
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-fit">
-            <button
-              onClick={() => setActiveTab('report')}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === 'report'
-                  ? 'bg-white text-indigo-700 shadow-xs border border-slate-200'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <FileBarChart2 className="w-3.5 h-3.5" />
-              📄 詳細報告
-            </button>
-            <button
-              onClick={() => setActiveTab('graph')}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === 'graph'
-                  ? 'bg-white text-indigo-700 shadow-xs border border-slate-200'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <Network className="w-3.5 h-3.5" />
-              🧠 知識圖譜
-            </button>
-            <button
-              onClick={() => setActiveTab('chat')}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === 'chat'
-                  ? 'bg-white text-indigo-700 shadow-xs border border-slate-200'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <MessageSquare className="w-3.5 h-3.5 text-indigo-600" />
-              💬 深度追問 (Copilot)
-            </button>
+          {/* ── Tab Switcher & Report Switcher ───────────────────────── */}
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-fit">
+              <button
+                onClick={() => setActiveTab('report')}
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  activeTab === 'report'
+                    ? 'bg-white text-indigo-700 shadow-xs border border-slate-200'
+                    : 'text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                <FileBarChart2 className="w-3.5 h-3.5" />
+                📄 詳細報告
+              </button>
+              <button
+                onClick={() => setActiveTab('graph')}
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  activeTab === 'graph'
+                    ? 'bg-white text-indigo-700 shadow-xs border border-slate-200'
+                    : 'text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                <Network className="w-3.5 h-3.5" />
+                🧠 知識圖譜
+              </button>
+              <button
+                onClick={() => setActiveTab('chat')}
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  activeTab === 'chat'
+                    ? 'bg-white text-indigo-700 shadow-xs border border-slate-200'
+                    : 'text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                <MessageSquare className="w-3.5 h-3.5 text-indigo-600" />
+                💬 深度追問 (Copilot)
+              </button>
+            </div>
+
+            {availableTasks.length > 1 && (
+              <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-2xs">
+                <History className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                <span className="text-xs font-medium text-slate-500 shrink-0">切換報告：</span>
+                <select
+                  value={result.task_id}
+                  onChange={(e) => {
+                    const nextTaskId = e.target.value;
+                    if (onSelectTaskId) {
+                      onSelectTaskId(nextTaskId);
+                    } else {
+                      loadResult(nextTaskId);
+                    }
+                  }}
+                  className="text-xs font-semibold text-slate-800 bg-transparent outline-none cursor-pointer max-w-[260px] sm:max-w-xs truncate"
+                >
+                  {availableTasks.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.topic}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           {/* ── Deep Follow-up Q&A Tab ───────────────────────────────── */}

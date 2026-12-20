@@ -13,7 +13,7 @@ import type { TaskItem } from '../api/client';
 import type { DocumentItem } from '../types/document';
 
 interface DashboardProps {
-  onNavigate: (page: PageId) => void;
+  onNavigate: (page: PageId, taskId?: string) => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
@@ -135,7 +135,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 {tasks.slice(0, 3).map((t) => (
                   <div 
                     key={t.id} 
-                    onClick={() => onNavigate('results')}
+                    onClick={() => onNavigate('results', t.id)}
                     className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100 hover:bg-indigo-50/50 cursor-pointer transition-colors"
                   >
                     <div className="truncate pr-2">

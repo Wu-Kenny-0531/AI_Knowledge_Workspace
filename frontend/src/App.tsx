@@ -12,9 +12,17 @@ import { AlertCircle } from 'lucide-react';
 
 export const App: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<PageId>('dashboard');
+  const [selectedResultTaskId, setSelectedResultTaskId] = useState<string | null>(null);
   const [isBackendConnected, setIsBackendConnected] = useState<boolean | null>(null);
   const [llmProvider, setLlmProvider] = useState<string>('mock');
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
+
+  const handleNavigate = useCallback((page: PageId, taskId?: string) => {
+    if (taskId) {
+      setSelectedResultTaskId(taskId);
+    }
+    setCurrentPage(page);
+  }, []);
 
   const fetchHealth = useCallback(async () => {
     try {
@@ -71,18 +79,23 @@ export const App: React.FC = () => {
         <div className="flex-1 overflow-y-auto p-8">
           <div className="max-w-6xl mx-auto">
             {currentPage === 'dashboard' && (
-              <Dashboard onNavigate={setCurrentPage} />
+              <Dashboard onNavigate={handleNavigate} />
             )}
             {currentPage === 'knowledge-base' && <KnowledgeBase />}
             {currentPage === 'workspace' && (
               <ResearchWorkspace 
-                onNavigate={setCurrentPage} 
+                onNavigate={handleNavigate} 
                 onOpenSettings={() => setIsSettingsOpen(true)}
                 llmProvider={llmProvider}
               />
             )}
-            {currentPage === 'results' && <ResearchResults />}
-            {currentPage === 'history' && <TaskHistory onNavigate={setCurrentPage} />}
+            {currentPage === 'results' && (
+              <ResearchResults
+                selectedTaskId={selectedResultTaskId}
+                onSelectTaskId={setSelectedResultTaskId}
+              />
+            )}
+            {currentPage === 'history' && <TaskHistory onNavigate={handleNavigate} />}
           </div>
         </div>
       </main>

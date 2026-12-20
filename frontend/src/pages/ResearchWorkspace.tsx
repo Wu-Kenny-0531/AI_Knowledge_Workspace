@@ -17,7 +17,7 @@ import type { DocumentItem } from '../types/document';
 import type { PageId } from '../components/layout/Navbar';
 
 interface ResearchWorkspaceProps {
-  onNavigate?: (page: PageId) => void;
+  onNavigate?: (page: PageId, taskId?: string) => void;
   onOpenSettings?: () => void;
   llmProvider?: string;
 }
@@ -474,7 +474,7 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
 
             {isCompleted && (
               <button
-                onClick={() => onNavigate && onNavigate('results')}
+                onClick={() => onNavigate && onNavigate('results', activeTaskId || undefined)}
                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm rounded-lg shadow-sm transition-all cursor-pointer"
               >
                 查看研究成果與來源查證
