@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from app.agent.state import ResearchAgentState
 from app.db.models import Document
-from app.llm.base import BaseLLMClient
+from app.llm.base import BaseLLMClient, LLMAuthenticationError
 from app.tools.retriever import KnowledgeRetriever, RetrievedChunk
 from app.tools.extractor import InformationExtractor
 
@@ -239,15 +239,28 @@ class AgentNodes:
         all_findings: List[Dict[str, Any]] = []
         seen_keys = set()
         batch_size = 8
+        last_batch_error: Optional[Exception] = None
 
         for start in range(0, len(chunk_models), batch_size):
             batch = chunk_models[start : start + batch_size]
-            res = await extractor.extract_for_question(combined_question, batch)
-            for f in res.findings:
-                key = (f.chunk_id, (f.quoted_snippet or "")[:60].strip().lower())
-                if key not in seen_keys:
-                    seen_keys.add(key)
-                    all_findings.append(f.model_dump())
+            try:
+                res = await extractor.extract_for_question(combined_question, batch)
+                for f in res.findings:
+                    key = (f.chunk_id, (f.quoted_snippet or "")[:60].strip().lower())
+                    if key not in seen_keys:
+                        seen_keys.add(key)
+                        all_findings.append(f.model_dump())
+            except LLMAuthenticationError:
+                raise
+            except Exception as batch_err:
+                last_batch_error = batch_err
+                print(
+                    f"[ExtractNode] Batch {start // batch_size + 1} skipped after error: {batch_err}",
+                    flush=True,
+                )
+
+        if not all_findings and last_batch_error and not chunk_models:
+            raise last_batch_error
 
         # Fallback recovery if strict query yielded 0 findings: extract key themes from top/skeleton chunks
         if not all_findings and chunk_models:

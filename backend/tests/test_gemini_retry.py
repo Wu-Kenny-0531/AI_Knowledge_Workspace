@@ -115,6 +115,26 @@ async def run_tests():
             pass
     print("✓ Test 7 (All 429 raises LLMRateLimitError) PASSED")
 
+    # 8. Trailing comma JSON gets repaired cleanly
+    client = GeminiClient(api_key="test-key", model_name="gemini-3.5-flash-lite")
+    trailing_json = '{"answer": "repaired",}'
+    with patch("httpx.AsyncClient.post", new=AsyncMock(return_value=make_response(200, {"candidates": [{"content": {"parts": [{"text": trailing_json}]}}]}))):
+        res = await client.generate_structured("hello", DummySchema)
+        assert res.answer == "repaired"
+    print("✓ Test 8 (Trailing comma JSON repair) PASSED")
+
+    # 9. Malformed JSON on first attempt retries and succeeds on second attempt
+    client = GeminiClient(api_key="test-key", model_name="gemini-3.5-flash-lite")
+    responses = [
+        make_response(200, {"candidates": [{"content": {"parts": [{"text": '{"answer": broken'}]}}]}),
+        make_response(200, {"candidates": [{"content": {"parts": [{"text": '{"answer": "recovered"}'}]}}]}),
+    ]
+    with patch("httpx.AsyncClient.post", new=AsyncMock(side_effect=responses)) as mock_post:
+        res = await client.generate_structured("hello", DummySchema)
+        assert res.answer == "recovered"
+        assert mock_post.call_count == 2
+    print("✓ Test 9 (Malformed JSON auto-retry succeeds) PASSED")
+
 
 if __name__ == "__main__":
     asyncio.run(run_tests())

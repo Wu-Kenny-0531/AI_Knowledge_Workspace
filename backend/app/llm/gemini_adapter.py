@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 import random
+import re
 from typing import Any, Dict, List, Optional, Type
 import httpx
 from app.llm.base import BaseLLMClient, LLMError, LLMAuthenticationError, LLMRateLimitError, T
@@ -148,6 +149,16 @@ class GeminiClient(BaseLLMClient):
 
         return await self._request_with_retry_and_fallback(payload)
 
+    def _parse_structured_json(self, text: str, schema: Type[T]) -> T:
+        """Parse and validate JSON output with tolerant cleanup for trailing commas / control chars."""
+        clean_json = self._extract_json_block(text)
+        try:
+            return schema.model_validate_json(clean_json)
+        except Exception:
+            repaired = re.sub(r",(\s*[}\]])", r"\1", clean_json)
+            parsed_obj = json.loads(repaired, strict=False)
+            return schema.model_validate(parsed_obj)
+
     async def generate_structured(
         self,
         prompt: str,
@@ -162,29 +173,38 @@ class GeminiClient(BaseLLMClient):
         structured_system = (
             f"{SYSTEM_SECURITY_PREAMBLE}\n\n"
             f"{system_prompt or ''}\n\n"
-            f"You MUST output valid JSON matching this JSON Schema:\n{schema_json}\n"
-            f"Do not include any commentary outside the JSON block."
+            f"You MUST output valid strict RFC 8259 JSON matching this JSON Schema:\n{schema_json}\n"
+            f"Rules: every key and string must use double quotes, escape internal double quotes as \\\", "
+            f"do not emit trailing commas, and do not include commentary outside the JSON block."
         )
 
-        payload = {
-            "contents": [
-                {"role": "user", "parts": [{"text": prompt}]}
-            ],
-            "system_instruction": {
-                "parts": [{"text": structured_system}]
-            },
-            "generationConfig": {
-                "temperature": temperature,
-                "response_mime_type": "application/json",
-                "maxOutputTokens": 8192,
-            },
-        }
+        last_parse_err: Optional[Exception] = None
+        for parse_attempt in range(2):
+            payload = {
+                "contents": [
+                    {"role": "user", "parts": [{"text": prompt}]}
+                ],
+                "system_instruction": {
+                    "parts": [{"text": structured_system}]
+                },
+                "generationConfig": {
+                    "temperature": temperature if parse_attempt == 0 else min(0.3, temperature + 0.15),
+                    "response_mime_type": "application/json",
+                    "maxOutputTokens": 8192,
+                },
+            }
 
-        text = await self._request_with_retry_and_fallback(payload)
-        if not text:
-            raise LLMError("Gemini API 回傳空內容。")
-        try:
-            clean_json = self._extract_json_block(text)
-            return schema.model_validate_json(clean_json)
-        except Exception as e:
-            raise LLMError(f"結構化輸出解析失敗: {str(e)}")
+            text = await self._request_with_retry_and_fallback(payload)
+            if not text:
+                last_parse_err = LLMError("Gemini API 回傳空內容。")
+                continue
+            try:
+                return self._parse_structured_json(text, schema)
+            except Exception as e:
+                last_parse_err = e
+                print(
+                    f"[GeminiClient] Structured JSON parse failed (attempt {parse_attempt + 1}/2): {e}",
+                    flush=True,
+                )
+
+        raise LLMError(f"結構化輸出解析失敗: {str(last_parse_err)}")
