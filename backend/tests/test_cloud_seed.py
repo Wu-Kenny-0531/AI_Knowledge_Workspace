@@ -61,9 +61,9 @@ async def run_cloud_seed_test():
                 print("SEEDED RESULTS:", len(res), "CITATIONS:", len(cites), "VERIFIED_COUNT:", sum(1 for v in verified if v.is_verified), "/", len(verified))
 
                 assert len(docs) >= 3, f"Expected at least 3 sample docs, got {len(docs)}"
-                assert len(res) == 1, f"Expected 1 demo result, got {len(res)}"
+                assert len(res) >= 1, f"Expected at least 1 demo result, got {len(res)}"
                 assert len(cites) >= 2
-                assert sum(1 for v in verified if v.is_verified) >= 10, "Snapshot citations must verify cleanly!"
+                assert sum(1 for v in verified if v.is_verified) >= 15, "Snapshot citations must verify cleanly!"
 
             await eng.dispose()
     finally:

@@ -185,8 +185,12 @@ async def seed_demo_if_empty() -> None:
 
             snapshot_path = sample_dir / "demo_snapshot.json"
             if snapshot_path.exists():
-                snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
-                await _seed_from_snapshot(session, snapshot, docs)
+                payload = json.loads(snapshot_path.read_text(encoding="utf-8"))
+                snapshots = payload.get("snapshots", [payload]) if isinstance(payload, dict) else payload
+                for snap in snapshots:
+                    docs_res = await session.execute(select(Document).order_by(Document.created_at.asc()))
+                    current_docs = docs_res.scalars().all()
+                    await _seed_from_snapshot(session, snap, current_docs)
                 return
 
             # Fallback minimal demo if snapshot is absent
