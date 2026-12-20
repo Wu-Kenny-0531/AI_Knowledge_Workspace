@@ -71,11 +71,12 @@
 
 主要實體：
 1. `documents`: 檔案 metadata、儲存路徑、檔案雜湊值（hash）、解析狀態。
-2. `document_chunks`: 切分之文字區塊、頁碼（`page_number`）、字元偏移量、chunk 序號。
+2. `document_chunks`: 切分之文字區塊、頁碼（`page_number`）、字元偏移量、chunk 序號、768 維語意向量（`embedding_json`）。
 3. `research_tasks`: 研究主題、研究問題、目標產出格式、選定文件清單、任務狀態。
 4. `agent_executions`: Agent 步數、工具呼叫名稱、輸入參數、執行狀態、執行耗時、思維路徑。
 5. `research_results`: 生成之摘要、跨文件觀點、矛盾分析、資訊缺口、完整 Markdown 報告、使用者確認狀態。
 6. `citations`: 引用識別碼、對應之 result 段落、對應之 `chunk_id`、精確引文（quote）、頁碼。
+7. `research_chat_messages`: 針對研究成果之深度追問對話紀錄（角色、內容、引用片段 JSON）。
 
 ---
 
@@ -113,3 +114,4 @@ Agent 透過 LangGraph 節點呼叫以下標準工具（Tool Calling）：
 - **第五階段**：LangGraph Agent 核心（[x] 已完成：StateGraph、自主規劃、工具調用、SSE 即時日誌推播）
 - **第六階段**：研究分析與嚴格引用驗證（[x] 已完成：跨文件比對、矛盾/缺口分析、Citation 程式代碼核實、成果入庫）
 - **第七階段**：系統整合、端到端測試與介面打磨（[x] 已完成：全套測試 100% 通過、體驗打磨完成）
+- **進階擴充階段**：互動式知識圖譜（React Flow）、深度追問對話（Research Copilot）、跨語言混合檢索＋論文首尾骨架掃描、Render 雲端部署與歷史報告切換（[x] 已完成）

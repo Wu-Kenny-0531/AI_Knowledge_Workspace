@@ -23,8 +23,8 @@
 4. **嚴格禁止捏造來源與雙向查證（`CitationChecker` + Inspector）**
    - 內建程式碼級字串匹配驗證（`difflib` 比對 SQLite 原始 Chunk），計算 `EXACT` / `HIGH_CONFIDENCE` / `LOW_CONFIDENCE` 與匹配分數。
    - 報告中每個 `[1]`、`[2]` 標籤皆可點擊，右側 **Citation Inspector** 即刻顯示原始文件名稱、頁碼、逐字引文與驗證狀態。
-5. **研究成果三位一體互動介面**
-   - **📄 詳細報告**：支援執行摘要、跨文獻比較表、矛盾與缺口卡片、線上編輯、Markdown 複製/匯出與 **Human-in-the-Loop** 審閱確認入庫。
+5. **研究成果三位一體互動介面（支援多份歷史報告切換）**
+   - **📄 詳細報告**：支援執行摘要、跨文獻比較表、矛盾與缺口卡片、線上編輯、Markdown 複製/匯出、**Human-in-the-Loop** 審閱確認入庫，以及右上角**歷史報告下拉切換**（與任務歷史聯動跳轉）。
    - **🧠 知識圖譜（React Flow `@xyflow/react`）**：將研究核心、引用依據、`⚠️ 矛盾觀點`、`❓ 資訊缺口`、`💡 行動建議` 轉化為可拖曳、縮放與 MiniMap 導覽之互動網絡圖；點擊藍色引文節點可直接跳轉查證原文。
    - **💬 深度追問對話（Research Copilot）**：針對當前研究報告開啟多輪追問，自動依據報告脈絡推薦追問方向，回答強制鎖定知識庫並附帶可點擊查對之原始片段與頁碼。
 6. **防禦性設計與 API 容錯機制**
@@ -79,11 +79,12 @@ AI_Knowledge_Workspace/
 │   │   ├── agent/                 # LangGraph StateGraph (graph.py, nodes.py, state.py, service.py)
 │   │   ├── api/v1/                # REST & SSE API (documents, tasks, results, tools, settings)
 │   │   ├── core/                  # config.py 環境設定、security.py Prompt Injection 防護
-│   │   ├── db/                    # SQLAlchemy 模型 (models.py), init_db.py, sync.py
+│   │   ├── db/                    # models.py, init_db.py, sync.py, seed_demo.py
 │   │   ├── llm/                   # LLM 適配層 (gemini/openai/ollama/mock) 與 embeddings.py
 │   │   ├── parsers/               # PDF / DOCX / TXT 解析與 TextChunker
 │   │   └── tools/                 # retriever.py, extractor.py, summarizer.py, citation_checker.py
-│   └── tests/                     # 單元、工具與整合測試套件
+│   ├── sample_docs/               # 雲端啟動自動載入之範例文件與 demo_snapshot.json
+│   └── tests/                     # 單元、工具、容錯與雲端初始化測試套件
 ├── frontend/
 │   ├── package.json
 │   └── src/
@@ -91,8 +92,13 @@ AI_Knowledge_Workspace/
 │       ├── components/            # KnowledgeGraphView, ResearchChatCopilot, SettingsModal
 │       └── pages/                 # Dashboard, KnowledgeBase, ResearchWorkspace, ResearchResults, TaskHistory
 ├── docs/
-│   └── FEATURE_PROPOSALS.md       # 擴充功能規劃與進度紀錄
+│   ├── FEATURE_PROPOSALS.md       # 擴充功能規劃與進度紀錄
+│   ├── presentation_template.html # 16:9 專案簡報 HTML 範本（可匯出 PDF）
+│   ├── sample_report_airlines.md  # 實測報告：華航 vs. 星宇運送條款比較
+│   ├── sample_report_tx_quant.md  # 實測報告：深度學習與另類資料台指期策略
+│   └── sample_report_2024_KM.md   # 實測報告：2024 生成式 AI 企業知識管理
 ├── .env.example                   # 環境變數範本（不含真實金鑰）
+├── render.yaml                    # Render Web Service 一鍵部署設定
 ├── start_all.bat                  # Windows 一鍵啟動前後端腳本
 ├── start_backend.bat
 ├── start_frontend.bat
@@ -181,6 +187,7 @@ cd backend
 ..\.venv\Scripts\python.exe -m tests.test_parsers
 ..\.venv\Scripts\python.exe -m tests.test_hybrid_retrieval
 ..\.venv\Scripts\python.exe -m tests.test_gemini_retry
+..\.venv\Scripts\python.exe -m tests.test_cloud_seed
 ..\.venv\Scripts\python.exe -m tests.test_tools
 
 # 前端 TypeScript 與建置檢查（於 frontend 目錄下執行）
@@ -190,18 +197,12 @@ npm run build
 
 ---
 
-## 介面預覽與演示（Demo & Screenshots）
+## 介面預覽與實測研究報告範例
 
 - 📄 **實測研究報告範例 1（可直接於 GitHub 線上閱讀）**：[中華航空與星宇航空國際航線旅客及行李運送條款之權益比較與差異分析（含 18 筆來源查證與 2 輪深度追問紀錄）](docs/sample_report_airlines.md)
 - 📄 **實測研究報告範例 2（可直接於 GitHub 線上閱讀）**：[深度學習與另類資料應用於台指期量化交易策略之技術效益、法規遵循與風險權衡分析（含 16 筆跨文獻來源查證）](docs/sample_report_tx_quant.md)
 - 📄 **實測研究報告範例 3（可直接於 GitHub 線上閱讀）**：[2024年 生成式 AI 在企業知識管理的架構與挑戰（含 13 筆來源查證與深度追問紀錄）](docs/sample_report_2024_KM.md)
-
-> 💡 建議於 GitHub 繳交前附上實際畫面截圖與 1～2 分鐘操作錄影（`.mp4` 或 YouTube 連結）：
-> - **知識庫管理與切塊預覽**：`<!-- 貼上截圖 -->`
-> - **AI 研究工作區（LangGraph 即時步驟串流）**：`<!-- 貼上截圖 -->`
-> - **研究成果與嚴格來源查證（Citation Inspector）**：`<!-- 貼上截圖 -->`
-> - **互動式知識圖譜（React Flow）**：`<!-- 貼上截圖 -->`
-> - **深度追問對話（Research Copilot）**：`<!-- 貼上截圖 -->`
+- 🎞️ **專案簡報範本**：[`docs/presentation_template.html`](docs/presentation_template.html)（支援拖曳插入系統截圖並一鍵列印匯出 16:9 簡報 PDF）
 
 ---
 
@@ -217,3 +218,4 @@ npm run build
 - [x] **進階擴充 01**：互動式知識圖譜可視化（React Flow）
 - [x] **進階擴充 03**：深度追問對話（Research Copilot）
 - [x] **檢索與分析強化**：Gemini Embedding 跨語言混合檢索、論文首尾骨架掃描、503/429 自動容錯與長篇報告擴寫
+- [x] **雲端部署與歷史檢視完善**：Render 一鍵部署（預載 3 份示範文獻與 3 份實測報告快照）、工作區草稿保存與歷史報告切換下拉選單
