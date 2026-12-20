@@ -30,16 +30,38 @@ interface StepLog {
   timestamp: string;
 }
 
+const DEFAULT_TOPIC = '2024年 生成式 AI 在企業知識管理的架構與挑戰';
+const DEFAULT_QUESTIONS =
+  '1. 不同的知識管理架構在檢索精準度上有何優劣？\n2. 本機模型與雲端 API 在隱私與精準度上存在哪些衝突矛盾？\n3. 目前尚有哪些未被解決的研究資訊缺口？';
+
 export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({ 
   onNavigate,
   onOpenSettings,
   llmProvider = 'mock'
 }) => {
-  const [topic, setTopic] = useState('2024年 生成式 AI 在企業知識管理的架構與挑戰');
-  const [questions, setQuestions] = useState(
-    '1. 不同的知識管理架構在檢索精準度上有何優劣？\n2. 本機模型與雲端 API 在隱私與精準度上存在哪些衝突矛盾？\n3. 目前尚有哪些未被解決的研究資訊缺口？'
-  );
-  const [depth, setDepth] = useState('comprehensive');
+  const [topic, setTopic] = useState<string>(() => {
+    const saved = localStorage.getItem('akw_draft_topic');
+    return saved !== null ? saved : DEFAULT_TOPIC;
+  });
+  const [questions, setQuestions] = useState<string>(() => {
+    const saved = localStorage.getItem('akw_draft_questions');
+    return saved !== null ? saved : DEFAULT_QUESTIONS;
+  });
+  const [depth, setDepth] = useState<string>(() => {
+    return localStorage.getItem('akw_draft_depth') || 'comprehensive';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('akw_draft_topic', topic);
+  }, [topic]);
+
+  useEffect(() => {
+    localStorage.setItem('akw_draft_questions', questions);
+  }, [questions]);
+
+  useEffect(() => {
+    localStorage.setItem('akw_draft_depth', depth);
+  }, [depth]);
   
   // Available documents from Knowledge Base
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
@@ -230,9 +252,34 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
           <div className="lg:col-span-2 space-y-5">
             {/* Research Topic */}
             <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs space-y-3">
-              <label className="block text-sm font-semibold text-slate-800">
-                研究主題 (Research Topic)
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="block text-sm font-semibold text-slate-800">
+                  研究主題 (Research Topic)
+                </label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTopic(DEFAULT_TOPIC);
+                      setQuestions(DEFAULT_QUESTIONS);
+                    }}
+                    className="text-xs text-indigo-600 hover:text-indigo-800 hover:underline cursor-pointer"
+                  >
+                    填入範例
+                  </button>
+                  <span className="text-slate-300">|</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTopic('');
+                      setQuestions('');
+                    }}
+                    className="text-xs text-slate-500 hover:text-rose-600 hover:underline cursor-pointer"
+                  >
+                    清空
+                  </button>
+                </div>
+              </div>
               <input
                 type="text"
                 value={topic}
