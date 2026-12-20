@@ -1,7 +1,9 @@
+import hashlib
 import json
 import os
 import shutil
 import uuid
+from typing import Dict
 from sqlalchemy import func, select
 
 from app.core.config import BASE_DIR, settings
@@ -10,6 +12,7 @@ from app.db.models import (
     Citation,
     Document,
     DocumentChunk,
+    ResearchChatMessage,
     ResearchResult,
     ResearchTask,
     TaskDocumentRef,
@@ -18,6 +21,129 @@ from app.db.session import AsyncSessionLocal
 from app.db.sync import sync_storage_folder
 
 SUPPORTED_SAMPLE_EXTS = {".pdf", ".docx", ".doc", ".txt", ".md"}
+
+
+async def _seed_from_snapshot(session, snapshot: dict, existing_docs: list) -> None:
+    """Restore a pre-generated verified research result snapshot into an empty database."""
+    docs_by_name: Dict[str, Document] = {d.filename: d for d in existing_docs}
+    orig_chunk_to_db: Dict[str, DocumentChunk] = {}
+
+    # 1. Map or create DocumentChunk rows for every cited chunk in the snapshot
+    for sc in snapshot.get("cited_chunks", []):
+        fname = sc["filename"]
+        doc = docs_by_name.get(fname)
+        if not doc:
+            doc = Document(
+                filename=fname,
+                file_type=sc.get("file_type", "pdf"),
+                file_size=len(sc["content"].encode("utf-8")),
+                file_hash=hashlib.sha256(fname.encode("utf-8")).hexdigest(),
+                storage_path="",  # Reference-only excerpt record (full PDF omitted from repo)
+                parse_status="COMPLETED",
+            )
+            session.add(doc)
+            await session.flush()
+            docs_by_name[fname] = doc
+
+        # Try matching existing chunk in DB first (for bundled PDFs)
+        existing_chunks_res = await session.execute(
+            select(DocumentChunk).where(DocumentChunk.document_id == doc.id)
+        )
+        doc_chunks = existing_chunks_res.scalars().all()
+        matched_chunk = next(
+            (
+                ch for ch in doc_chunks
+                if ch.chunk_index == sc.get("chunk_index") and ch.page_number == sc.get("page_number")
+            ),
+            None,
+        )
+        if not matched_chunk:
+            snippet_head = sc["content"][:40]
+            matched_chunk = next((ch for ch in doc_chunks if snippet_head in ch.content), None)
+
+        if not matched_chunk:
+            matched_chunk = DocumentChunk(
+                document_id=doc.id,
+                chunk_index=sc.get("chunk_index", 0),
+                page_number=sc.get("page_number"),
+                content=sc["content"],
+            )
+            session.add(matched_chunk)
+            await session.flush()
+
+        orig_chunk_to_db[sc["orig_chunk_id"]] = matched_chunk
+
+    # 2. Create Task & Execution Logs
+    t_info = snapshot["task"]
+    task_id = str(uuid.uuid4())
+    task = ResearchTask(
+        id=task_id,
+        topic=t_info["topic"],
+        research_questions=t_info["research_questions"],
+        output_depth=t_info.get("output_depth", "comprehensive"),
+        status=t_info.get("status", "AWAITING_REVIEW"),
+    )
+    session.add(task)
+    await session.flush()
+
+    for doc in docs_by_name.values():
+        session.add(TaskDocumentRef(task_id=task_id, document_id=doc.id))
+
+    for ex in snapshot.get("executions", []):
+        session.add(
+            AgentExecution(
+                task_id=task_id,
+                step_number=ex["step_number"],
+                node_name=ex["node_name"],
+                tool_name=ex.get("tool_name"),
+                tool_output=ex.get("tool_output"),
+                thought_log=ex.get("thought_log"),
+            )
+        )
+
+    # 3. Create ResearchResult, Citations & Chat History
+    r_info = snapshot["result"]
+    result_rec = ResearchResult(
+        task_id=task_id,
+        executive_summary=r_info.get("executive_summary"),
+        comparative_analysis=r_info.get("comparative_analysis"),
+        contradictions=r_info.get("contradictions"),
+        information_gaps=r_info.get("information_gaps"),
+        action_recommendations=r_info.get("action_recommendations"),
+        full_markdown_report=r_info["full_markdown_report"],
+        review_status=r_info.get("review_status", "CONFIRMED"),
+    )
+    session.add(result_rec)
+    await session.flush()
+
+    for c in snapshot.get("citations", []):
+        db_chunk = orig_chunk_to_db.get(c.get("orig_chunk_id"))
+        doc = docs_by_name.get(c["filename"]) or next(iter(docs_by_name.values()))
+        session.add(
+            Citation(
+                result_id=result_rec.id,
+                chunk_id=db_chunk.id if db_chunk else None,
+                document_id=db_chunk.document_id if db_chunk else doc.id,
+                citation_index=c["citation_index"],
+                page_number=c.get("page_number"),
+                quoted_snippet=c["quoted_snippet"],
+                claim_text=c.get("claim_text"),
+                confidence_score=c.get("confidence_score", 1.0),
+            )
+        )
+
+    for m in snapshot.get("chat_messages", []):
+        session.add(
+            ResearchChatMessage(
+                result_id=result_rec.id,
+                role=m["role"],
+                content=m["content"],
+                citations_json=m.get("citations_json"),
+            )
+        )
+
+    await session.commit()
+    print(f"[Demo Seed] Loaded full demo snapshot: {t_info['topic']}", flush=True)
 
 
 async def seed_demo_if_empty() -> None:
@@ -49,7 +175,7 @@ async def seed_demo_if_empty() -> None:
             print(f"[Demo Seed] Copied {copied} bundled sample documents into {upload_dir}.", flush=True)
             await sync_storage_folder()
 
-    # 2. Seed one grounded demo ResearchResult if no results exist yet
+    # 2. Seed demo ResearchResult if no results exist yet
     if result_count == 0:
         async with AsyncSessionLocal() as session:
             docs_res = await session.execute(select(Document).order_by(Document.created_at.asc()))
@@ -57,7 +183,13 @@ async def seed_demo_if_empty() -> None:
             if not docs:
                 return
 
-            # Prefer the lightweight architecture PDF or first available document
+            snapshot_path = sample_dir / "demo_snapshot.json"
+            if snapshot_path.exists():
+                snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
+                await _seed_from_snapshot(session, snapshot, docs)
+                return
+
+            # Fallback minimal demo if snapshot is absent
             target_doc = next(
                 (d for d in docs if "2024_AI_Knowledge_Workspace_Research" in d.filename),
                 docs[0],
@@ -78,77 +210,21 @@ async def seed_demo_if_empty() -> None:
                 lines = [ln.strip() for ln in text.splitlines() if len(ln.strip()) > 20]
                 return (lines[1] if len(lines) > 1 else lines[0])[:fallback_len] if lines else text[:fallback_len]
 
-            q1 = extract_verbatim_quote(c1.content)
-            q2 = extract_verbatim_quote(c2.content)
-
             task_id = str(uuid.uuid4())
             task = ResearchTask(
                 id=task_id,
                 topic="企業知識管理系統的自主 AI 代理架構與嚴格溯源機制（示範報告）",
-                research_questions=(
-                    "1. 自主型 AI 研究系統如何兼顧隱私與跨文件查證準確度？\n"
-                    "2. 本機模型與雲端 API 在工具調用上有何技術矛盾？"
-                ),
+                research_questions="1. 自主型 AI 研究系統如何兼顧隱私與跨文件查證準確度？",
                 output_depth="comprehensive",
                 status="AWAITING_REVIEW",
             )
             session.add(task)
             await session.flush()
 
-            for d in docs:
-                session.add(TaskDocumentRef(task_id=task_id, document_id=d.id))
-
-            demo_steps = [
-                (1, "PlanNode", "StudyPlanner", "已完成跨語言研究規劃，擬定 3 項步驟與雙語檢索關鍵詞。"),
-                (2, "RetrieveNode", "HybridKnowledgeRetriever", f"已從知識庫檢索並掃描 {len(docs)} 份示範文獻骨架與相關切塊。"),
-                (3, "ExtractNode", "InformationExtractor", "已萃取出可溯源的事實主張與逐字原文引文。"),
-                (4, "AnalyzeContradictionsNode", "ResearchAnalyzer", "完成跨文獻矛盾與資訊缺口分析。"),
-                (5, "SynthesizeNode", "ReportGenerator", "已產出完整示範研究報告並建立 Citation 驗證標籤。"),
-            ]
-            for step_no, node_name, tool_name, msg in demo_steps:
-                session.add(
-                    AgentExecution(
-                        task_id=task_id,
-                        step_number=step_no,
-                        node_name=node_name,
-                        tool_name=tool_name,
-                        tool_output=json.dumps({"demo": True}, ensure_ascii=False),
-                        thought_log=msg,
-                    )
-                )
-
-            summary_text = (
-                "本示範報告展示 AI Knowledge Workspace 的完整運作流程：系統透過自主規劃代理與嚴格來源查證機制，"
-                "確保每項論述皆精確對應原始文件頁碼與切塊 [1]，並對比本地模型與雲端 API 在隱私保護與準確度上的權衡 [2]。"
-            )
-            contra_text = "本機小型模型提供最佳隱私保護，但在遞迴多步工具調用時準確率下降；雲端前沿模型準確度高但存在資料外送與成本考量 [2]。"
-            gap_text = "跨時間軸文件修訂衝突之自動化壓力測試與標準化基準仍待進一步研究 [2]。"
-            rec_text = "1. 採用混合路由架構兼顧隱私與效能 [2]\n2. 實施 Human-in-the-Loop 人機協作審閱與嚴格引文查核 [1]"
-
-            report_md = (
-                "# 企業知識管理系統的自主 AI 代理架構與嚴格溯源機制（示範報告）\n\n"
-                "## 一、執行摘要與核心架構\n"
-                f"面對多來源且分散的企業研究文獻，自主型知識工作站藉由嚴格的來源追蹤與頁面級定位解決了一般對話系統容易失真的瓶頸 [1]。"
-                f"系統透過 LangGraph 狀態機自主規劃檢索與反思步驟，所有結論皆須經程式碼核對原始片段後方可確認入庫 [1]。\n\n"
-                "## 二、本機模型與雲端 API 之權衡分析\n"
-                "| 評估面向 | 本機模型 (Local Models) | 雲端前沿 API (Cloud APIs) |\n"
-                "| :--- | :--- | :--- |\n"
-                "| **資料隱私性** | 極高（資料不離機） [2] | 需考量傳輸合規與成本 [2] |\n"
-                "| **複雜工具鏈準確度** | 遞迴調用時可能下降 [2] | 高結構化合規率 [2] |\n\n"
-                "## 三、研究限制與資訊缺口\n"
-                "現有基準測試仍缺乏針對動態修訂文件間矛盾陳述的標準化壓力測試，自動矛盾消解機制是後續重要研究方向 [2]。\n\n"
-                "## 四、行動建議\n"
-                "建議導入混合路由（Hybrid Routing）與雙向引用查證流程，並可在右上角切換至「🧠 知識圖譜」或「💬 深度追問」親自體驗完整互動功能 [1][2]。"
-            )
-
             result_rec = ResearchResult(
                 task_id=task_id,
-                executive_summary=summary_text,
-                comparative_analysis=contra_text,
-                contradictions=contra_text,
-                information_gaps=gap_text,
-                action_recommendations=rec_text,
-                full_markdown_report=report_md,
+                executive_summary="本示範報告展示系統的嚴格來源查證機制 [1]。",
+                full_markdown_report="# 示範報告\n\n系統強制核實所有引用來源 [1][2]。",
                 review_status="DRAFT",
             )
             session.add(result_rec)
@@ -161,8 +237,8 @@ async def seed_demo_if_empty() -> None:
                     document_id=target_doc.id,
                     citation_index=1,
                     page_number=c1.page_number,
-                    quoted_snippet=q1,
-                    claim_text="系統透過嚴格的頁面級溯源與引文交叉驗證確保研究結論可信度。",
+                    quoted_snippet=extract_verbatim_quote(c1.content),
+                    claim_text="頁面級溯源與引文交叉驗證。",
                 ),
                 Citation(
                     result_id=result_rec.id,
@@ -170,9 +246,8 @@ async def seed_demo_if_empty() -> None:
                     document_id=target_doc.id,
                     citation_index=2,
                     page_number=c2.page_number,
-                    quoted_snippet=q2,
-                    claim_text="本機模型與雲端模型在資料隱私與多步工具調用準確率上存在權衡矛盾。",
+                    quoted_snippet=extract_verbatim_quote(c2.content),
+                    claim_text="本機模型與雲端模型權衡。",
                 ),
             ])
             await session.commit()
-            print(f"[Demo Seed] Initialized demo research result for {target_doc.filename}.", flush=True)
